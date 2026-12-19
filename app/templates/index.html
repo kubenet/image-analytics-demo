@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ app_name }}</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%234f8cff'/%3E%3Ccircle cx='50' cy='50' r='24' fill='%23ffffff'/%3E%3Ccircle cx='50' cy='50' r='12' fill='%23121a2f'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+    <div>
+        <h1>{{ app_name }}</h1>
+        <p class="subtitle">FastAPI · OpenCV · ResNet50 / MobileNetV3 · локальный инференс</p>
+    </div>
+    <div class="topbar-meta">
+        <span class="badge" id="device-badge">device: ...</span>
+        <span class="badge" id="camera-badge">camera: {{ camera_index }}</span>
+        <span class="badge">v{{ app_version }}</span>
+    </div>
+</header>
+
+<main class="layout">
+    <section class="card">
+        <div class="card-head">
+            <div>
+                <h2>Веб-камера</h2>
+                <p class="muted">MJPEG-поток с камеры и снимок текущего кадра.</p>
+            </div>
+            <span class="status" id="camera-status">остановлена</span>
+        </div>
+
+        <div class="camera-stage">
+            <img id="camera-feed" class="media" alt="Поток с веб-камеры" hidden>
+            <div id="camera-placeholder" class="placeholder">
+                <strong>Камера не запущена</strong>
+                <span>Нажмите «Запустить камеру». Камеру открывает сервер, а не браузер.</span>
+            </div>
+        </div>
+
+        <div class="actions">
+            <button id="camera-start" class="btn primary" type="button">Запустить камеру</button>
+            <button id="camera-stop" class="btn" type="button">Остановить</button>
+            <button id="camera-snapshot" class="btn" type="button">Снимок</button>
+        </div>
+        <p class="message" id="camera-message" aria-live="polite"></p>
+    </section>
+
+    <section class="card">
+        <div class="card-head">
+            <div>
+                <h2>Изображение</h2>
+                <p class="muted">Локальный файл из <code>data/images</code> или картинка по URL.</p>
+            </div>
+            <span class="status" id="image-status">источник не выбран</span>
+        </div>
+
+        <div class="source-grid">
+            <div class="source-panel">
+                <label for="local-select">Локальный файл</label>
+                <div class="row">
+                    <select id="local-select">
+                        <option value="">— выберите изображение —</option>
+                    </select>
+                    <button id="refresh-images" class="btn icon" type="button" title="Обновить список">↻</button>
+                </div>
+                <p class="hint">Поддерживаются JPG, PNG, WEBP, BMP, GIF.</p>
+            </div>
+
+            <div class="source-panel">
+                <label for="url-input">Изображение по ссылке</label>
+                <div class="row">
+                    <input id="url-input" type="url" placeholder="https://example.com/photo.jpg"
+                           autocomplete="off" spellcheck="false">
+                    <button id="load-url" class="btn" type="button">Загрузить</button>
+                </div>
+                <p class="hint">Сервер загружает файл сам (с защитой от локальных адресов).</p>
+            </div>
+        </div>
+
+        <div class="controls">
+            <label for="model-select">Модель</label>
+            <select id="model-select">
+                {% for model in models %}
+                <option value="{{ model.key }}">{{ model.title }}</option>
+                {% endfor %}
+            </select>
+            <button id="classify-btn" class="btn primary" type="button">Классифицировать</button>
+            <button id="detect-btn" class="btn accent" type="button">Детектировать</button>
+        </div>
+
+        <div class="preview-stage">
+            <div class="image-wrap" id="image-wrap">
+                <img id="preview" class="media" alt="Выбранное изображение" hidden>
+                <div id="detection-overlay" class="overlay" hidden></div>
+            </div>
+            <div id="preview-placeholder" class="placeholder">
+                <strong>Изображение не выбрано</strong>
+                <span>Выберите локальный файл или загрузите картинку по URL.</span>
+            </div>
+        </div>
+
+        <p class="message" id="image-message" aria-live="polite"></p>
+
+        <div class="results">
+            <div>
+                <h3>Результат</h3>
+                <div id="result-summary" class="summary">
+                    <p class="muted">Здесь появятся предсказания или найденные объекты.</p>
+                </div>
+            </div>
+            <div>
+                <h3>JSON ответа</h3>
+                <pre id="json-output" class="json">—</pre>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer class="footer">
+    <span>Минимальный демонстрационный проект. Модели работают локально после первой загрузки весов.</span>
+</footer>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
