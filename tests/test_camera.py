@@ -1,6 +1,13 @@
-from __future__ import annotations
+"""
+Тесты для модуля camera.py.
+"""
 
+from __future__ import annotations
 import pytest
+from unittest.mock import patch, MagicMock
+import threading
+import time
+
 
 from app.camera import CameraStream, CameraUnavailable
 
@@ -21,3 +28,4 @@ def test_snapshot_without_frame_raises() -> None:
         stream.snapshot()
     with pytest.raises(CameraUnavailable):
         stream.wait_for_frame(timeout=0.01)
+

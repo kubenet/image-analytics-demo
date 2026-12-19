@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from PIL import Image
-
+from io import BytesIO
 from app import config
 from app import main as main_module
 
@@ -187,3 +187,15 @@ def test_camera_status_and_missing_snapshot(client) -> None:
 
     snapshot = client.get("/api/camera/snapshot")
     assert snapshot.status_code == 503
+
+
+
+def test_root_endpoint(client):
+    """
+    Тест главного endpoint'а.
+    Проверяем, что главная страница возвращает статус 200.
+    """
+    response = client.get("/")
+    assert response.status_code == 200
+
+
