@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+import os
 import asyncio
 import logging
 import mimetypes
 from contextlib import asynccontextmanager
 from io import BytesIO
+import shutil
 from urllib.parse import quote
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import FastAPI, HTTPException, Query, Request, UploadFile, File
 from fastapi.responses import (
     FileResponse,
     HTMLResponse,
@@ -31,6 +33,8 @@ from app.sources import (
     load_image,
     resolve_local_image,
 )
+
+from app.history import historyStore
 
 logging.basicConfig(
     level=logging.INFO,
@@ -141,6 +145,90 @@ async def fetch_image(url: str = Query(min_length=1, max_length=2048)) -> Respon
     )
 
 
+
+
+
+
+
+
+@app.post("/api/upload")
+def upload(
+    file: UploadFile = File(...),
+    descriotion: str = "Загрузить изображение"
+    ):
+    """
+    Загружаем изображение через multipart/form-data
+    и сохраняем в data/images
+    """
+    
+    # Поддерживаются JPG, PNG, WEBP, BMP, GIF.
+
+    allwed_types = {"inages/jpeg", "image/png", "image/bmp", "image/webp"}
+
+    # если формат файла не верный
+    if file.content_type not in allwed_types:
+        raise HTTPException(
+            status_code = 400,
+            detail= "Upload unsupported type file"
+        )
+    # формат файла верный
+    filename = file.filename.lower()
+    if not any (filename.endswith(ext) for ext in ['.jpg', 'png', 'bmp', 'webp']):
+        raise HTTPException(
+            status_code = 400,
+            detail= "Upload unsupported type file"
+        )
+    
+    #  сохраняем файл
+    upload_dir = "data/images"
+    os.makedirs(upload_dir, exist_ok=True)
+    file_path = os.path.join(upload_dir, file.filename)
+
+    with open(file_path, "wb") as buffer:
+        shutil.copyfileobj(file.file, buffer)
+
+    return {
+        "status": "uploaded",
+        "file_name": file.filename,
+        "size": file.size,
+        "path": file_path
+    }
+
+
+
+
+@app.get("api/all_history")
+def get_all_history():
+    """ получить всю историю"""
+
+    entries = historyStore()
+
+    return {
+        "entries": entries.get_history_all(),
+    }
+
+     
+@app.get("api/history_id/{entry_id}")
+def get_history_id(entry_id: str):
+    """ получить историю одного запуска по id"""
+
+    entry = historyStore.get_history(entry_id)
+
+    if not entry:
+        raise HTTPException(status_code = 404, details= "Объекта с таким id нет в истории операций")
+    
+    return entry
+
+
+
+
+
+
+
+
+
+    
+
 async def _load_request_image(source: str, value: str):
     try:
         return await load_image(source, value)  # type: ignore[arg-type]
@@ -171,6 +259,9 @@ async def classify(payload: ClassifyRequest) -> dict[str, object]:
         payload.model,
         payload.top_k,
     )
+
+    historyStore.add(task="classify", source=payload.source, model=payload.model, result={"source": result})
+
     return {"source": label, **result}
 
 
